@@ -19,6 +19,7 @@ Copy `.env.example` to `.env` and fill in the Supabase project URL and publishab
 ## Supabase setup (one time)
 
 1. **Schema:** SQL Editor → New query → paste `supabase/migrations/0001_init.sql` → Run.
+   Then do the same with `0002_keep_alive.sql`.
 2. **Disable sign-ups:** Authentication → Sign In / Providers → turn off
    *Allow new users to sign up*. Keep the *Email* provider enabled.
 3. **Redirect URLs:** Authentication → URL Configuration
@@ -50,6 +51,16 @@ small group.
    then tick **Enforce HTTPS** once it is offered (can take up to an hour).
 
 Every push to `main` builds and deploys through `.github/workflows/deploy.yml`.
+
+### Keep-alive
+
+A free Supabase project pauses after about a week without activity, and the site then
+cannot load pins until it is resumed from the dashboard. `.github/workflows/keep-alive.yml`
+prevents this: every Monday and Thursday it calls the `keep_alive()` database function
+(`0002_keep_alive.sql`), which returns `1` and reads no data. It uses the same repository
+variables as the deployment. Run it once by hand (Actions → Keep Supabase awake → Run
+workflow) to check it. A failed run means GitHub emails you; a paused project can be
+resumed from the Supabase dashboard.
 
 ## Notes
 

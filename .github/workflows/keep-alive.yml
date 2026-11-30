@@ -1,0 +1,42 @@
+name: Keep Supabase awake
+
+# Free-tier Supabase projects pause after about 7 days without activity, after which
+# the site cannot load pins until someone resumes the project. Pinging twice a week
+# leaves a margin, because GitHub can delay or skip scheduled runs.
+on:
+  schedule:
+    - cron: '17 6 * * 1,4' # Mondays and Thursdays, 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  actions: write # only for the re-enable step below
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Supabase variables are set
+        run: |
+          test -n "${{ vars.VITE_SUPABASE_URL }}" || { echo "::error::Repository variable VITE_SUPABASE_URL is missing"; exit 1; }
+          test -n "${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}" || { echo "::error::Repository variable VITE_SUPABASE_PUBLISHABLE_KEY is missing"; exit 1; }
+
+      - name: Query the database
+        env:
+          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          SUPABASE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          # Retries cover a cold start; the function comes from supabase/migrations/0002_keep_alive.sql.
+          response=$(curl --fail-with-body --silent --show-error --retry 3 --retry-delay 20 --retry-all-errors \
+            --request POST "$SUPABASE_URL/rest/v1/rpc/keep_alive" \
+            --header "apikey: $SUPABASE_KEY" \
+            --header "Content-Type: application/json" \
+            --data '{}') || { echo "::error::Supabase did not answer: $response"; exit 1; }
+          echo "Supabase answered: $response"
+          test "$response" = "1" || { echo "::error::Unexpected answer (is 0002_keep_alive.sql applied?)"; exit 1; }
+
+      # GitHub turns scheduled workflows off after 60 days without commits to the repo.
+      # Re-enabling the (already enabled) workflow on each run resets that timer.
+      - name: Keep this schedule enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable keep-alive.yml --repo "${{ github.repository }}"

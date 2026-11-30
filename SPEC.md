@@ -167,7 +167,7 @@ The Supabase URL and publishable key are public by design and ship in the fronte
   - Supabase's built-in email is heavily rate-limited (a few emails per hour), which is fine for the intended usage.
 - Supabase migrations live in `supabase/migrations/*.sql` so the schema can be recreated.
 
-**Free-tier caveat:** A weekly GitHub Action can send it a ping to prevent the pause.
+**Free-tier caveat:** A scheduled GitHub Action (`keep-alive.yml`, Mondays and Thursdays) calls the `keep_alive()` function (`0002_keep_alive.sql`) to prevent the pause.
 
 ---
 
@@ -203,7 +203,7 @@ world-memories/
 3. **Pins CRUD:** click to create, form, markers, card, edit and delete.
 4. **Sidebar & search:** pin list, filter, fly-to; place search; reverse geocoding.
 5. **i18n & mobile polish:** FR/EN, bottom sheets, touch testing.
-6. **Nice-to-haves:** realtime sync, idle auto-rotation, keep-alive ping.
+6. **Nice-to-haves:** realtime sync, idle auto-rotation. (Keep-alive ping: done.)
 
 ---
 
