@@ -25,8 +25,18 @@ jobs:
           SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           SUPABASE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
         run: |
+          # Variables pasted into GitHub's settings form can carry a stray newline or space,
+          # which browsers ignore but curl rejects ("Malformed input to a URL function").
+          SUPABASE_URL=$(printf '%s' "$SUPABASE_URL" | tr -d '[:space:]')
+          SUPABASE_URL=${SUPABASE_URL%/}
+          SUPABASE_KEY=$(printf '%s' "$SUPABASE_KEY" | tr -d '[:space:]')
+          case "$SUPABASE_URL" in
+            https://*) ;;
+            *) echo "::error::VITE_SUPABASE_URL should start with https:// (got ${#SUPABASE_URL} characters)"; exit 1 ;;
+          esac
+
           # Retries cover a cold start; the function comes from supabase/migrations/0002_keep_alive.sql.
-          response=$(curl --fail-with-body --silent --show-error --retry 3 --retry-delay 20 --retry-all-errors \
+          response=$(curl --fail-with-body --silent --show-error --retry 3 --retry-delay 20 --retry-connrefused \
             --request POST "$SUPABASE_URL/rest/v1/rpc/keep_alive" \
             --header "apikey: $SUPABASE_KEY" \
             --header "Content-Type: application/json" \
